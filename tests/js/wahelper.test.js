@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { execFile, spawnSync } from 'node:child_process';
 import { createCipheriv, createHmac, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
-import { createServer } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -197,7 +196,7 @@ describe('Response files and errors', () => {
 });
 
 describe('Media recovery', () => {
-    test('updates redelivered fields without losing media or read status', async () => {
+    test('updates redelivered fields without losing media or read status', async context => {
         let mediaKey = randomBytes(32);
         let { iv, cipherKey, macKey } = await getMediaKeys(mediaKey, 'image');
         let media = Buffer.from('local media recovery fixture');
@@ -205,11 +204,14 @@ describe('Media recovery', () => {
         let encrypted = Buffer.concat([cipher.update(media), cipher.final()]);
         let signature = createHmac('sha256', macKey).update(iv).update(encrypted).digest().subarray(0, 10);
         let attempts = 0;
-        let server = createServer((request, response) => {
-            response.writeHead(++attempts === 1 || attempts === 4 ? 500 : 200);
-            response.end(Buffer.concat([encrypted, signature]));
+        let mediaUrl = 'https://mmg.whatsapp.net/media';
+        context.mock.method(globalThis, 'fetch', async url => {
+            assert.equal(url, mediaUrl);
+            attempts++;
+            return new Response(Buffer.concat([encrypted, signature]), {
+                status: attempts === 1 || attempts === 4 ? 500 : 200
+            });
         });
-        await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
         let database = createMessageDatabase();
         let daemon = createDaemon(database, {
             isFirstRun: false,
@@ -222,7 +224,7 @@ describe('Media recovery', () => {
                     messageTimestamp: 1,
                     message: {
                         imageMessage: {
-                            url: `http://127.0.0.1:${server.address().port}/media`,
+                            url: mediaUrl,
                             mediaKey,
                             caption: 'original'
                         }
@@ -257,7 +259,6 @@ describe('Media recovery', () => {
             assert.equal(daemon.dbLock, false);
         } finally {
             database.close();
-            await new Promise(resolve => server.close(resolve));
         }
     });
 });

@@ -1,6 +1,6 @@
 {
     "name": "@vielhuber/wahelper",
-    "version": "2.0.5",
+    "version": "2.0.6",
     "description": "Lightweight whatsapp integration layer.",
     "main": "wahelper.js",
     "files": [
@@ -22,7 +22,7 @@
     "author": "David Vielhuber <david@vielhuber.de>",
     "license": "MIT",
     "dependencies": {
-        "baileys": "git+https://github.com/WhiskeySockets/Baileys.git#master",
+        "baileys": "^7.3.0",
         "qrcode-terminal": "^0.12.0"
     },
     "devDependencies": {
