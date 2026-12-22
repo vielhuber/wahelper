@@ -35,10 +35,10 @@ jobs:
                   coverage: none
 
             - name: NPM
-              run: npm install
+              run: npm ci
 
             - name: Composer
-              run: composer install --no-interaction
+              run: test -f composer.lock && composer install --no-interaction
 
             - name: Verify version
               run: test "$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME#v}"
